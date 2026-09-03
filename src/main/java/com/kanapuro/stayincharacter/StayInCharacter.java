@@ -12,15 +12,11 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.scores.PlayerTeam;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -32,16 +28,11 @@ public final class StayInCharacter {
 
     private static final Map<UUID, Status> SERVER_STATUSES = new ConcurrentHashMap<>();
     private static final Map<UUID, Status> CLIENT_STATUSES = new ConcurrentHashMap<>();
-    private int ticksUntilTeamCheck = 20;
-
-    public StayInCharacter(IEventBus modEventBus, ModContainer modContainer) {
-        modContainer.registerConfig(ModConfig.Type.SERVER, RpTeamConfig.SPEC);
+    public StayInCharacter(IEventBus modEventBus) {
         modEventBus.addListener(this::registerPayloads);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(this::sendStatusesOnLogin);
         NeoForge.EVENT_BUS.addListener(this::clearStatusOnLogout);
-        NeoForge.EVENT_BUS.addListener(this::validateTeamMembership);
-        NeoForge.EVENT_BUS.addListener(this::formatTabListName);
     }
 
     public static Status getClientStatus(UUID playerId) {
@@ -109,48 +100,6 @@ public final class StayInCharacter {
         }
     }
 
-    private void validateTeamMembership(ServerTickEvent.Post event) {
-        if (--ticksUntilTeamCheck > 0) {
-            return;
-        }
-        ticksUntilTeamCheck = 20;
-
-        for (UUID playerId : SERVER_STATUSES.keySet()) {
-            ServerPlayer player = event.getServer().getPlayerList().getPlayer(playerId);
-            if (player != null && !isRoleplayPlayer(player) && SERVER_STATUSES.remove(playerId) != null) {
-                player.refreshTabListName();
-                PacketDistributor.sendToAllPlayers(new StatusSyncPayload(playerId, Status.NONE));
-            } else if (player != null) {
-                player.refreshTabListName();
-            }
-        }
-    }
-
-    private void formatTabListName(PlayerEvent.TabListNameFormat event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-
-        Status status = getServerStatus(player.getUUID());
-        if (status == Status.NONE || !isRoleplayPlayer(player)) {
-            return;
-        }
-
-        Component baseName = event.getDisplayName();
-        if (baseName == null) {
-            baseName = PlayerTeam.formatNameForTeam(player.getTeam(), player.getName());
-        }
-        event.setDisplayName(Component.empty()
-                .append(Component.literal(status.label()).withColor(status.color()))
-                .append(" ")
-                .append(baseName.copy()));
-    }
-
-    private static boolean isRoleplayPlayer(ServerPlayer player) {
-        PlayerTeam team = player.getTeam();
-        return team != null && team.getName().equals(RpTeamConfig.ROLEPLAY_TEAM.get());
-    }
-
     private int setStatus(CommandSourceStack source, Status status) {
         ServerPlayer player;
         try {
@@ -160,20 +109,12 @@ public final class StayInCharacter {
             return 0;
         }
 
-        if (status != Status.NONE && !isRoleplayPlayer(player)) {
-            source.sendFailure(Component.literal(
-                    "RP status is only available to members of vanilla team '"
-                            + RpTeamConfig.ROLEPLAY_TEAM.get() + "'."));
-            return 0;
-        }
-
         if (status == Status.NONE) {
             SERVER_STATUSES.remove(player.getUUID());
         } else {
             SERVER_STATUSES.put(player.getUUID(), status);
         }
 
-        player.refreshTabListName();
         PacketDistributor.sendToAllPlayers(new StatusSyncPayload(player.getUUID(), status));
         Component confirmation = status == Status.NONE
                 ? Component.literal("RP status cleared.")

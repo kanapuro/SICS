@@ -1,6 +1,7 @@
 package com.kanapuro.stayincharacter.mixin;
 
 import com.kanapuro.stayincharacter.StayInCharacter;
+import com.kanapuro.stayincharacter.StayInCharacterClient;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -42,7 +43,7 @@ public abstract class EntityRendererMixin<T extends Entity> {
         }
 
         StayInCharacter.Status status = StayInCharacter.getClientStatus(player.getUUID());
-        if (status == StayInCharacter.Status.NONE) {
+        if (!StayInCharacterClient.shouldShowStatuses() || status == StayInCharacter.Status.NONE) {
             return;
         }
 

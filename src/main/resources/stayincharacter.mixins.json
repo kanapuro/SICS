@@ -3,11 +3,9 @@
   "minVersion": "0.8",
   "package": "com.kanapuro.stayincharacter.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [
-    "ChatTypeNameMixin"
-  ],
   "client": [
-    "EntityRendererMixin"
+    "EntityRendererMixin",
+    "PlayerTabOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 0

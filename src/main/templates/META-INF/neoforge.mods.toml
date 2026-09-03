@@ -8,7 +8,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="kanapuro"
 description='''
-Adds team-restricted IC and OOC markers to player nameplates, chat names, and the tab list.
+Adds optional IC and OOC markers to player nameplates, chat names, and the tab list.
 '''
 
 [[mixins]]
