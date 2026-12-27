@@ -1,7 +1,7 @@
-package com.kanapuro.stayincharacter.mixin;
+package com.stayincharacter.mixin;
 
-import com.kanapuro.stayincharacter.StayInCharacter;
-import com.kanapuro.stayincharacter.StayInCharacterClient;
+import com.stayincharacter.StayInCharacter;
+import com.stayincharacter.StayInCharacterClient;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

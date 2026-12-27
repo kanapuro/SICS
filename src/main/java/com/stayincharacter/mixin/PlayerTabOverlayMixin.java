@@ -1,7 +1,7 @@
-package com.kanapuro.stayincharacter.mixin;
+package com.stayincharacter.mixin;
 
-import com.kanapuro.stayincharacter.StayInCharacter;
-import com.kanapuro.stayincharacter.StayInCharacterClient;
+import com.stayincharacter.StayInCharacter;
+import com.stayincharacter.StayInCharacterClient;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;

@@ -1,4 +1,4 @@
-package com.kanapuro.stayincharacter;
+package com.stayincharacter;
 
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.Map;
@@ -28,6 +28,7 @@ public final class StayInCharacter {
 
     private static final Map<UUID, Status> SERVER_STATUSES = new ConcurrentHashMap<>();
     private static final Map<UUID, Status> CLIENT_STATUSES = new ConcurrentHashMap<>();
+
     public StayInCharacter(IEventBus modEventBus) {
         modEventBus.addListener(this::registerPayloads);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);

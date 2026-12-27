@@ -1,4 +1,4 @@
-package com.kanapuro.stayincharacter;
+package com.stayincharacter;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.CommandDispatcher;

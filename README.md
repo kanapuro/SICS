@@ -1,30 +1,34 @@
-# Stay In Character (standalone)
+# Stay In Character
 
-A NeoForge 1.21.1 mod that adds optional `[IC]` and `[OOC]` markers above normal Minecraft player nameplates and before chat and tab-list names. It has no Warrior Cats Events dependency and does not restrict statuses by vanilla team.
+A NeoForge mod for Minecraft 1.21.1 that adds `[IC]` and `[OOC]` markers to player nameplates, chat, and the player list. It works independently of other mods and vanilla teams.
 
-## Use
+## Features
 
-- Members of the configured roleplay team can press `R` to switch between `[IC]` and `[OOC]`. The key can be changed in Minecraft's Controls menu.
-- `/ic` sets `[IC]`.
-- `/ooc` sets `[OOC]`.
-- `/rpstatus off` or `/rpstatus clear` removes the marker.
-- `/rpvisibility off` hides all IC/OOC markers for you without affecting anyone else.
-- `/rpvisibility on` shows the markers again. Running `/rpvisibility` alone toggles visibility.
+- Press `R` to cycle between `[IC]` and `[OOC]`. Change the key in Minecraft's Controls menu.
+- Use `/ic` or `/ooc` to set your status directly.
+- Use `/rpstatus off` or `/rpstatus clear` to remove your status.
+- Use `/rpvisibility on` or `/rpvisibility off` to show or hide markers on your client. `/rpvisibility` toggles visibility.
 
-Every player can set an IC/OOC status, regardless of vanilla team. Existing vanilla team name colors, prefixes, and suffixes are preserved. The overhead marker is rendered on its own line above the unchanged nameplate; chat and tab-list markers are added before the already team-formatted display name. Marker visibility is a persistent client-side preference and defaults to visible.
+Statuses are available to all players and last until they leave the server. The mod preserves vanilla team name colors, prefixes, and suffixes. Nameplate markers appear above the name; chat and player-list markers appear before it. Marker visibility is a local setting and defaults to on.
 
-The mod must be installed on both the server and every connecting client. Statuses last for the current login session and reset when a player leaves.
+Install the mod on the server and on each client that connects to it.
 
-## Build
+## Build from source
 
-Install a Java 21 JDK, then run:
+Install a Java 21 JDK, then run the Gradle wrapper:
+
+```sh
+./gradlew build
+```
+
+On Windows, run:
 
 ```powershell
 .\gradlew.bat build
 ```
 
-The compiled JAR will be in `build/libs`.
+The mod JAR is written to `build/libs`.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
