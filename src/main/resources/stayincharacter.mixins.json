@@ -1,7 +1,7 @@
 {
   "required": false,
   "minVersion": "0.8",
-  "package": "com.stayincharacter.mixin",
+  "package": "com.kanapuro.stayincharacter.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "EntityRendererMixin",

@@ -1,4 +1,4 @@
-package com.stayincharacter;
+package com.kanapuro.stayincharacter;
 
 import com.mojang.brigadier.CommandDispatcher;
 import java.util.Map;
@@ -17,6 +17,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class StayInCharacter {
     public static final String MOD_ID = "stayincharacter";
 
-    private static final Map<UUID, Status> SERVER_STATUSES = new ConcurrentHashMap<>();
+    private static final StatusSessions SERVER_STATUSES = new StatusSessions();
     private static final Map<UUID, Status> CLIENT_STATUSES = new ConcurrentHashMap<>();
 
     public StayInCharacter(IEventBus modEventBus) {
@@ -34,6 +35,7 @@ public final class StayInCharacter {
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(this::sendStatusesOnLogin);
         NeoForge.EVENT_BUS.addListener(this::clearStatusOnLogout);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopped);
     }
 
     public static Status getClientStatus(UUID playerId) {
@@ -41,7 +43,7 @@ public final class StayInCharacter {
     }
 
     public static Status getServerStatus(UUID playerId) {
-        return SERVER_STATUSES.getOrDefault(playerId, Status.NONE);
+        return SERVER_STATUSES.get(playerId);
     }
 
     public static void clearClientStatuses() {
@@ -64,7 +66,9 @@ public final class StayInCharacter {
 
     private void handleSetStatus(SetStatusPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && payload.status() != Status.NONE) {
-            setStatus(player.createCommandSourceStack(), payload.status());
+            if (updateStatus(player, payload.status()) == StatusSessions.Result.CHANGED) {
+                player.sendSystemMessage(confirmation(payload.status()));
+            }
         }
     }
 
@@ -86,42 +90,47 @@ public final class StayInCharacter {
             return;
         }
 
-        for (Map.Entry<UUID, Status> entry : SERVER_STATUSES.entrySet()) {
-            PacketDistributor.sendToPlayer(player, new StatusSyncPayload(entry.getKey(), entry.getValue()));
-        }
+        SERVER_STATUSES.forEachActive((id, status) ->
+                PacketDistributor.sendToPlayer(player, new StatusSyncPayload(id, status)));
+    }
+
+    private void onServerStopped(ServerStoppedEvent event) {
+        SERVER_STATUSES.clear();
     }
 
     private void clearStatusOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-
-        if (SERVER_STATUSES.remove(player.getUUID()) != null) {
+        if (event.getEntity() instanceof ServerPlayer player && SERVER_STATUSES.logout(player.getUUID())) {
             PacketDistributor.sendToAllPlayers(new StatusSyncPayload(player.getUUID(), Status.NONE));
         }
     }
 
     private int setStatus(CommandSourceStack source, Status status) {
-        ServerPlayer player;
-        try {
-            player = source.getPlayerOrException();
-        } catch (Exception exception) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.literal("Only players can use RP status commands."));
             return 0;
         }
-
-        if (status == Status.NONE) {
-            SERVER_STATUSES.remove(player.getUUID());
-        } else {
-            SERVER_STATUSES.put(player.getUUID(), status);
+        if (updateStatus(player, status) == StatusSessions.Result.TOO_SOON) {
+            source.sendFailure(Component.literal("Wait a moment before changing status again."));
+            return 0;
         }
+        source.sendSuccess(() -> confirmation(status), false);
+        return 1;
+    }
 
-        PacketDistributor.sendToAllPlayers(new StatusSyncPayload(player.getUUID(), status));
-        Component confirmation = status == Status.NONE
+    private StatusSessions.Result updateStatus(ServerPlayer player, Status status) {
+        UUID id = player.getUUID();
+        int tick = player.serverLevel().getServer().getTickCount();
+        StatusSessions.Result result = SERVER_STATUSES.update(id, status, tick);
+        if (result == StatusSessions.Result.CHANGED) {
+            PacketDistributor.sendToAllPlayers(new StatusSyncPayload(id, status));
+        }
+        return result;
+    }
+
+    private static Component confirmation(Status status) {
+        return status == Status.NONE
                 ? Component.literal("RP status cleared.")
                 : Component.literal("RP status set to " + status.label() + ".");
-        source.sendSuccess(() -> confirmation, false);
-        return 1;
     }
 
     public enum Status {
@@ -151,13 +160,13 @@ public final class StayInCharacter {
             return this == IC ? OOC : IC;
         }
 
-        private static Status byId(byte id) {
+        static Status byId(byte id) {
             for (Status status : values()) {
                 if (status.id == id) {
                     return status;
                 }
             }
-            return NONE;
+            throw new IllegalArgumentException("Unknown status ID: " + id);
         }
     }
 

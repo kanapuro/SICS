@@ -1,7 +1,7 @@
-package com.stayincharacter.mixin;
+package com.kanapuro.stayincharacter.mixin;
 
-import com.stayincharacter.StayInCharacter;
-import com.stayincharacter.StayInCharacterClient;
+import com.kanapuro.stayincharacter.StayInCharacter;
+import com.kanapuro.stayincharacter.StayInCharacterClient;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -10,10 +10,7 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.ClientHooks;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -36,7 +33,6 @@ public abstract class EntityRendererMixin<T extends Entity> {
             PoseStack poseStack,
             MultiBufferSource buffers,
             int packedLight,
-            float partialTick,
             CallbackInfo callback) {
         if (!(entity instanceof Player player)) {
             return;
@@ -47,25 +43,18 @@ public abstract class EntityRendererMixin<T extends Entity> {
             return;
         }
 
-        double distanceSquared = this.entityRenderDispatcher.distanceToSqr(entity);
-        if (!ClientHooks.isNameplateInRenderDistance(entity, distanceSquared)) {
+        if (this.entityRenderDispatcher.distanceToSqr(entity) > 4096.0D) {
             return;
         }
 
-        Vec3 attachment = entity.getAttachments().getNullable(
-                EntityAttachment.NAME_TAG, 0, entity.getViewYRot(partialTick));
-        if (attachment == null) {
-            return;
-        }
-
-        Component marker = Component.literal(status.label()).withColor(status.color());
+        Component marker = Component.literal(status.label()).withStyle(style -> style.withColor(status.color()));
         boolean seeThrough = !entity.isDiscrete();
         int nameOffset = "deadmau5".equals(name.getString()) ? -10 : 0;
 
         poseStack.pushPose();
-        poseStack.translate(attachment.x, attachment.y + 0.5, attachment.z);
+        poseStack.translate(0.0F, entity.getNameTagOffsetY(), 0.0F);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        poseStack.scale(0.025F, -0.025F, 0.025F);
+        poseStack.scale(-0.025F, -0.025F, 0.025F);
 
         Matrix4f pose = poseStack.last().pose();
         Font font = this.getFont();

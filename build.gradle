@@ -52,3 +52,12 @@ neoForge.ideSyncTask generateModMetadata
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+ext.commonDir = file('common')
+apply from: 'common/shared.gradle'
+
+tasks.named('jar') {
+    from('LICENSE') {
+        into 'META-INF'
+    }
+}

@@ -1,4 +1,4 @@
-package com.stayincharacter;
+package com.kanapuro.stayincharacter;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 

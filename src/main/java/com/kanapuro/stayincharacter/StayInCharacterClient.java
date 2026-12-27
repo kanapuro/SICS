@@ -1,8 +1,9 @@
-package com.stayincharacter;
+package com.kanapuro.stayincharacter;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -43,11 +44,11 @@ public final class StayInCharacterClient {
     }
 
     private void onClientTick(ClientTickEvent.Post event) {
-        if (!TOGGLE_STATUS.consumeClick() || net.minecraft.client.Minecraft.getInstance().player == null) {
+        Player player = Minecraft.getInstance().player;
+        if (!TOGGLE_STATUS.consumeClick() || player == null) {
             return;
         }
 
-        Player player = net.minecraft.client.Minecraft.getInstance().player;
         StayInCharacter.Status next = StayInCharacter.getClientStatus(player.getUUID()).toggled();
         PacketDistributor.sendToServer(new StayInCharacter.SetStatusPayload(next));
     }
@@ -67,7 +68,7 @@ public final class StayInCharacterClient {
         ClientConfig.SPEC.save();
         Component confirmation = Component.literal(
                 "IC/OOC markers are now " + (visible ? "visible." : "hidden."));
-        net.minecraft.client.Minecraft.getInstance().player.sendSystemMessage(confirmation);
+        Minecraft.getInstance().player.sendSystemMessage(confirmation);
         return 1;
     }
 
